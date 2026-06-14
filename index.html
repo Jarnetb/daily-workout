@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Workout</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --border: #2a2d34;
+    --accent: #c8f542;
+    --text: #e8eaed;
+    --muted: #6b7280;
+    --done-bg: #1a2400;
+    --done-border: #3d5a00;
+    --danger: #ff5c5c;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .container { max-width: 480px; margin: 0 auto; }
+
+  header { margin-bottom: 2.5rem; }
+
+  .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.1;
+    margin-bottom: 0.4rem;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 300;
+  }
+
+  .progress-bar-wrap {
+    background: var(--border);
+    border-radius: 99px;
+    height: 4px;
+    margin: 1.5rem 0 0.5rem;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  .progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin: 2rem 0 0.75rem;
+  }
+
+  /* EXERCISE CARD */
+  .exercise {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 0.6rem;
+    transition: border-color 0.2s, background 0.2s;
+    user-select: none;
+  }
+
+  .exercise:hover { border-color: #444; }
+
+  .exercise.done {
+    background: var(--done-bg);
+    border-color: var(--done-border);
+  }
+
+  .exercise.done .ex-name { text-decoration: line-through; color: var(--muted); }
+  .exercise.done .ex-sets { color: var(--muted); }
+
+  .ex-top {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+  }
+
+  .checkbox {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .exercise.done .checkbox {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .checkmark {
+    display: none;
+    font-size: 0.65rem;
+    color: #000;
+    font-weight: 800;
+  }
+
+  .exercise.done .checkmark { display: block; }
+
+  .ex-info { flex: 1; }
+
+  .ex-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.15rem;
+    transition: color 0.2s;
+  }
+
+  .ex-sets {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    transition: color 0.2s;
+  }
+
+  .ex-target {
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* TIMER BUTTON */
+  .timer-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.3rem 0.6rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .timer-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .timer-btn.running { border-color: var(--accent); color: #000; background: var(--accent); }
+  .timer-btn.done-timer { border-color: var(--done-border); color: var(--muted); }
+
+  /* TIMER BAR */
+  .timer-wrap {
+    display: none;
+    margin-top: 0.75rem;
+  }
+
+  .timer-wrap.visible { display: block; }
+
+  .timer-track {
+    background: var(--border);
+    border-radius: 99px;
+    height: 3px;
+    overflow: hidden;
+    margin-bottom: 0.4rem;
+  }
+
+  .timer-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    width: 100%;
+    transition: width 1s linear, background 0.3s;
+  }
+
+  .timer-fill.low { background: var(--danger); }
+
+  .timer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .timer-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+  }
+
+  .timer-display.low { color: var(--danger); }
+
+  .timer-cancel {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+
+  .timer-cancel:hover { color: var(--text); }
+
+  /* REST TIMER */
+  .rest-note {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 0.2rem 0;
+    margin-bottom: 0.3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+
+  .rest-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    padding: 0.2rem 0.5rem;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .rest-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .rest-active {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.65rem 1rem;
+    margin-bottom: 0.5rem;
+    display: none;
+  }
+
+  .rest-active.visible { display: block; }
+
+  .rest-active .timer-display {
+    font-size: 1.1rem;
+    font-weight: 500;
+    text-align: center;
+    margin-bottom: 0.4rem;
+    display: block;
+  }
+
+  .tip-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 2rem;
+    line-height: 1.6;
+  }
+
+  .tip-box strong { color: var(--text); }
+
+  .reset-btn {
+    display: block;
+    width: 100%;
+    margin-top: 2rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.75rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .reset-btn:hover { border-color: #555; color: var(--text); }
+
+  .congrats {
+    display: none;
+    background: var(--done-bg);
+    border: 1px solid var(--done-border);
+    border-radius: 12px;
+    padding: 1.2rem;
+    text-align: center;
+    margin-top: 1.5rem;
+  }
+
+  .congrats.show { display: block; }
+  .congrats-emoji { font-size: 2rem; }
+  .congrats-text { font-size: 0.9rem; color: var(--accent); margin-top: 0.4rem; font-weight: 600; }
+  .congrats-sub { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="label">Daily routine</div>
+    <h1>Pecs · Core · Abs</h1>
+    <div class="subtitle">Bodyweight · ~25 min · Same every day</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">0 / 9 done</div>
+  </header>
+
+  <div class="section-title">Warm-up — 3 min</div>
+
+  <div class="exercise" id="ex0">
+    <div class="ex-top" onclick="toggleDone('ex0')">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name">Arm circles + shoulder rolls</div>
+        <div class="ex-sets">1 min continuous</div>
+      </div>
+      <div class="ex-target">warm-up</div>
+      <button class="timer-btn" onclick="event.stopPropagation(); startTimer('ex0', 60)">▶ 1:00</button>
+    </div>
+    <div class="timer-wrap" id="tw-ex0">
+      <div class="timer-track"><div class="timer-fill" id="tf-ex0"></div></div>
+      <div class="timer-row">
+        <span class="timer-display" id="td-ex0">1:00</span>
+        <button class="timer-cancel" onclick="cancelTimer('ex0')">✕ cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="exercise" id="ex1">
+    <div class="ex-top" onclick="toggleDone('ex1')">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name">Slow bodyweight squats</div>
+        <div class="ex-sets">10 reps — loosen up hips &amp; back</div>
+      </div>
+      <div class="ex-target">warm-up</div>
+    </div>
+  </div>
+
+  <div class="section-title">Main — 3 rounds</div>
+
+  <div class="exercise" id="ex2">
+    <div class="ex-top" onclick="toggleDone('ex2')">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name">Push-ups</div>
+        <div class="ex-sets">3 × 10–15 reps</div>
+      </div>
+      <div class="ex-target">pecs · shoulders · triceps</div>
+    </div>
+  </div>
+
+  <div class="rest-note">
+    — 45 sec rest —
+    <button class="rest-btn" onclick="startRest('r1', 45)">▶ start</button>
+  </div>
+  <div class="rest-active" id="r1">
+    <span class="timer-display" id="rd-r1">0:45</span>
+    <div class="timer-track"><div class="timer-fill" id="rf-r1"></div></div>
+    <div style="text-align:center;margin-top:0.3rem">
+      <button class="timer-cancel" onclick="cancelRest('r1')">✕ cancel</button>
+    </div>
+  </div>
+
+  <div class="exercise" id="ex3">
+    <div class="ex-top" onclick="toggleDone('ex3')">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name">Wide push-ups</div>
+        <div class="ex-sets">3 × 8–12 reps</div>
+      </div>
+      <div class="ex-target">outer pecs · chest stretch</div>
+    </div>
+  </div>
+
+  <div class="rest-note">
+    — 45 sec rest —
+    <button class="rest-btn" onclick="startRest('r2', 45)">▶ start</button>
+  </div>
+  <div class="rest-active" id="r2">
+    <span class="timer-display" id="rd-r2">0:45</span>
+    <div class="timer-track"><div class="timer-fill" id="rf-r2"></div></div>
+    <div style="text-align:center;margin-top:0.3rem">
+      <button class="timer-cancel" onclick="cancelRest('r2')">✕ cancel</button>
+    </div>
+  </div>
+
+  <div class="exercise" id="ex4">
+    <div class="ex-top" onclick="toggleDone('ex4')">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name">Plank</div>
+        <div class="ex-sets">3 × 30–45 sec</div>
+      </div>
+      <div class="ex-target">core · abs · lower back</div>
+      <button class="timer-btn" onclick="event.stopPropagation(); startTimer('ex4', 40)">▶ 0:40</button>
+    </div>
+    <div class="timer-wrap" id="tw-ex4">
+      <div class="timer-track"><div class="timer-fill" id="tf-ex4"></div></div>
+      <div class="timer-row">
+        <span class="timer-display" id="td-ex4">0:40</span>
+        <button class="timer-cancel" onclick="cancelTimer('ex4')">✕ cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rest-note">
+    — 45 sec rest —
+    <button class="rest-btn" onclick="startRest('r3', 45)">▶ start</button>
+  </div>
+  <div class="rest-active" id="r3">
+    <span class="timer-display" id="rd-r3">0:45</span>
+    <div class="timer-track"><div class="timer-fill" id="rf-r3"></div></div>
+    <div style="text-align:center;margin-top:0.3rem">
+      <button class="timer-cancel" onclick="cancelRest('r3')">✕ cancel</button>
+    </div>
+  </div>
+
+  <div class="exercise" id="ex5">
+    <div class="ex-top" onclick="toggleDone('ex5')">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name">Crunches</div>
+        <div class="ex-sets">3 × 15–20 reps</div>
+      </div>
+      <div class="ex-target">upper abs</div>
+    </div>
+  </div>
+
+  <div class="rest-note">
+    — 45 sec rest —
+    <button class="rest-btn" onclick="startRest('r4', 45)">▶ start</button>
+  </div>
+  <div class="rest-active" id="r4">
+    <span class="timer-display" id="rd-r4">0:45</span>
+    <div class="timer-track"><div class="timer-fill" id="rf-r4"></div></div>
+    <div style="text-align:center;margin-top:0.3rem">
+      <button class="timer-cancel" onclick="cancelRest('r4')">✕ cancel</button>
+    </div>
+  </div>
+
+  <div class="exercise" id="ex6">
+    <div class="ex-top" onclick="toggleDone('ex6')">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name">Leg raises</div>
+        <div class="ex-sets">3 × 10–12 reps</div>
+      </div>
+      <div class="ex-target">lower abs · hip flexors</div>
+    </div>
+  </div>
+
+  <div class="rest-note">
+    — 45 sec rest —
+    <button class="rest-btn" onclick="startRest('r5', 45)">▶ start</button>
+  </div>
+  <div class="rest-active" id="r5">
+    <span class="timer-display" id="rd-r5">0:45</span>
+    <div class="timer-track"><div class="timer-fill" id="rf-r5"></div></div>
+    <div style="text-align:center;margin-top:0.3rem">
+      <button class="timer-cancel" onclick="cancelRest('r5')">✕ cancel</button>
+    </div>
+  </div>
+
+  <div class="exercise" id="ex7">
+    <div class="ex-top" onclick="toggleDone('ex7')">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name">Mountain climbers</div>
+        <div class="ex-sets">3 × 20 sec</div>
+      </div>
+      <div class="ex-target">core · cardio · full abs</div>
+      <button class="timer-btn" onclick="event.stopPropagation(); startTimer('ex7', 20)">▶ 0:20</button>
+    </div>
+    <div class="timer-wrap" id="tw-ex7">
+      <div class="timer-track"><div class="timer-fill" id="tf-ex7"></div></div>
+      <div class="timer-row">
+        <span class="timer-display" id="td-ex7">0:20</span>
+        <button class="timer-cancel" onclick="cancelTimer('ex7')">✕ cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Cool-down — 3 min</div>
+
+  <div class="exercise" id="ex8">
+    <div class="ex-top" onclick="toggleDone('ex8')">
+      <div class="checkbox"><span class="checkmark">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name">Cobra stretch + child's pose</div>
+        <div class="ex-sets">Hold 30 sec each</div>
+      </div>
+      <div class="ex-target">stretch · recovery</div>
+      <button class="timer-btn" onclick="event.stopPropagation(); startTimer('ex8', 30)">▶ 0:30</button>
+    </div>
+    <div class="timer-wrap" id="tw-ex8">
+      <div class="timer-track"><div class="timer-fill" id="tf-ex8"></div></div>
+      <div class="timer-row">
+        <span class="timer-display" id="td-ex8">0:30</span>
+        <button class="timer-cancel" onclick="cancelTimer('ex8')">✕ cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="congrats" id="congrats">
+    <div class="congrats-emoji">💪</div>
+    <div class="congrats-text">Workout done!</div>
+    <div class="congrats-sub">See you again tomorrow.</div>
+  </div>
+
+  <div class="tip-box">
+    <strong>How to progress:</strong> Once push-ups feel easy, slow them down (3 sec down, 1 sec up). Add reps before adding sets. For planks, add 5 sec each week. Consistency beats intensity — same routine every day is the point.
+  </div>
+
+  <button class="reset-btn" onclick="resetAll()">↺ Reset for today</button>
+</div>
+
+<script>
+  const total = document.querySelectorAll('.exercise').length;
+  const activeTimers = {};
+  const activeRests = {};
+
+  function fmt(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m + ':' + String(sec).padStart(2, '0');
+  }
+
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 150, 300].forEach(delay => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.value = 880;
+        o.type = 'sine';
+        g.gain.setValueAtTime(0.4, ctx.currentTime + delay/1000);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay/1000 + 0.25);
+        o.start(ctx.currentTime + delay/1000);
+        o.stop(ctx.currentTime + delay/1000 + 0.3);
+      });
+    } catch(e) {}
+  }
+
+  function startTimer(id, seconds) {
+    if (activeTimers[id]) { cancelTimer(id); return; }
+
+    const tw = document.getElementById('tw-' + id);
+    const tf = document.getElementById('tf-' + id);
+    const td = document.getElementById('td-' + id);
+    const btn = document.querySelector('#' + id + ' .timer-btn');
+
+    tw.classList.add('visible');
+    btn.classList.add('running');
+    btn.textContent = '■ ' + fmt(seconds);
+
+    let remaining = seconds;
+    tf.style.transition = 'none';
+    tf.style.width = '100%';
+    tf.classList.remove('low');
+    td.classList.remove('low');
+    td.textContent = fmt(remaining);
+
+    const interval = setInterval(() => {
+      remaining--;
+      const pct = (remaining / seconds) * 100;
+      tf.style.transition = 'width 1s linear';
+      tf.style.width = pct + '%';
+      td.textContent = fmt(remaining);
+      btn.textContent = '■ ' + fmt(remaining);
+
+      if (remaining <= 5) {
+        tf.classList.add('low');
+        td.classList.add('low');
+      }
+
+      if (remaining <= 0) {
+        clearInterval(interval);
+        delete activeTimers[id];
+        beep();
+        tf.style.width = '0%';
+        td.textContent = 'Done!';
+        btn.textContent = '✓ done';
+        btn.classList.remove('running');
+        btn.classList.add('done-timer');
+        setTimeout(() => {
+          tw.classList.remove('visible');
+          btn.classList.remove('done-timer');
+          const orig = seconds >= 60 ? fmt(seconds) : fmt(seconds);
+          btn.textContent = '▶ ' + fmt(seconds);
+        }, 2000);
+      }
+    }, 1000);
+
+    activeTimers[id] = interval;
+  }
+
+  function cancelTimer(id) {
+    if (activeTimers[id]) {
+      clearInterval(activeTimers[id]);
+      delete activeTimers[id];
+    }
+    const tw = document.getElementById('tw-' + id);
+    const btn = document.querySelector('#' + id + ' .timer-btn');
+    tw.classList.remove('visible');
+    btn.classList.remove('running', 'done-timer');
+    // restore label from data
+    const seconds = parseInt(btn.dataset.secs || btn.getAttribute('onclick').match(/\d+\)$/)?.[0] || 30);
+    btn.textContent = '▶ ' + fmt(seconds);
+  }
+
+  function startRest(id, seconds) {
+    if (activeRests[id]) { cancelRest(id); return; }
+
+    const box = document.getElementById(id);
+    const rd = document.getElementById('rd-' + id);
+    const rf = document.getElementById('rf-' + id);
+
+    box.classList.add('visible');
+    rf.style.transition = 'none';
+    rf.style.width = '100%';
+    rf.classList.remove('low');
+    rd.classList.remove('low');
+    rd.textContent = fmt(seconds);
+
+    let remaining = seconds;
+
+    const interval = setInterval(() => {
+      remaining--;
+      const pct = (remaining / seconds) * 100;
+      rf.style.transition = 'width 1s linear';
+      rf.style.width = pct + '%';
+      rd.textContent = fmt(remaining);
+
+      if (remaining <= 10) {
+        rf.classList.add('low');
+        rd.classList.add('low');
+      }
+
+      if (remaining <= 0) {
+        clearInterval(interval);
+        delete activeRests[id];
+        beep();
+        rd.textContent = 'Go! 💪';
+        rf.style.width = '0%';
+        setTimeout(() => {
+          box.classList.remove('visible');
+          rd.textContent = fmt(seconds);
+          rf.style.transition = 'none';
+          rf.style.width = '100%';
+          rf.classList.remove('low');
+          rd.classList.remove('low');
+        }, 2000);
+      }
+    }, 1000);
+
+    activeRests[id] = interval;
+  }
+
+  function cancelRest(id) {
+    if (activeRests[id]) {
+      clearInterval(activeRests[id]);
+      delete activeRests[id];
+    }
+    document.getElementById(id).classList.remove('visible');
+  }
+
+  function toggleDone(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('done');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const done = document.querySelectorAll('.exercise.done').length;
+    const pct = Math.round((done / total) * 100);
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = done + ' / ' + total + ' done';
+    document.getElementById('congrats').classList.toggle('show', done === total);
+  }
+
+  function resetAll() {
+    document.querySelectorAll('.exercise.done').forEach(el => el.classList.remove('done'));
+    Object.keys(activeTimers).forEach(cancelTimer);
+    Object.keys(activeRests).forEach(cancelRest);
+    updateProgress();
+  }
+</script>
+</body>
+</html>
